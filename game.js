@@ -10,13 +10,16 @@ const I = { back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>'
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 
 // ---------- regras ----------
-const DIFF = [{ name: 'Principiante', desc: 'Ritmo calmo para começar', k: 1 }, { name: 'Avançado', desc: '+50% bolas e +50% velocidade', k: 1.5 }, { name: 'Especialista', desc: 'O dobro das bolas e da velocidade', k: 2 }];
+const DIFF = [{ name: 'Iniciado', desc: 'Ritmo calmo para começar', k: 1 }, { name: 'Avançado', desc: '+50% bolas e +50% velocidade', k: 1.5 }, { name: 'Especialista', desc: 'O dobro das bolas e da velocidade', k: 2 }];
 const LEVELS = 5, LIVES = 5, HP = LIVES * 3, PTS = 10;
 const rules = (d, l) => { const k = DIFF[d].k * (1 + .07 * l); return { rate: .6 * k, speed: k, time: 45 + l * 5, foes: 3 + d + (l > 2 ? 1 : 0) }; };
 
 // ---------- memória ----------
 const KEY = 'snow-dados'; let db = { char: 'lurdes', on: true, open: {}, hist: [] };
 try { db = { ...db, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { }
+// progresso por cenário e dificuldade (converte o da versão 1.1, que era uma só sequência)
+if (!db.un) { db.un = {}; for (const l in db.open || {}) for (let d = 0; d < 3; d++) { const n = clamp(db.open[l] - d * LEVELS, 0, LEVELS - 1); if (n) db.un[l + '.' + d] = n; } }
+const unlocked = (l, d) => db.un[l + '.' + d] || 0;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { } };
 try { navigator.storage?.persist?.().catch(() => { }); } catch { }
 
@@ -194,12 +197,12 @@ const bestOf = (l, d, n) => db.hist.reduce((m, h) => h.l === l && h.d === d && h
 function finish(win) {
   const g = G; g.over = true; g.win = win; for (const b of g.balls) { burst(b.o.position, 12, 3, .1); b.dead = true; b.hit = true; } for (const q of g.foes) { q.w = 0; if (q.s === 'up') { q.s = 'hide'; } q.th = 0; } hud();
   db.best ||= {}; const bk = [land, dif, lvl].join('.'), old = Math.max(db.best[bk] || 0, bestOf(land, dif, lvl)); db.best[bk] = Math.max(old, g.pts);
-  const idx = dif * LEVELS + lvl, total = DIFF.length * LEVELS; let fresh = false; if (win && idx + 1 < total && (db.open[land] || 0) < idx + 1) { db.open[land] = idx + 1; fresh = true; }
+  const idx = dif * LEVELS + lvl, total = DIFF.length * LEVELS; let fresh = false; if (win && lvl + 1 < LEVELS && unlocked(land, dif) < lvl + 1) { db.un[land + '.' + dif] = lvl + 1; fresh = true; }
   db.hist.unshift({ t: Date.now(), c: g.f.id, l: land, d: dif, n: lvl, p: g.pts, w: win ? 1 : 0 }); db.hist.length = Math.min(db.hist.length, 300); save();
   setTimeout(() => {
     if (G !== g) return; mode = 'end'; g.me.hit = 0; g.me.hx = g.me.hy = 0; g.me.set(win ? 'cheer' : 'sad'); g.x = g.y = g.z = g.yaw = 0; for (const q of g.foes) if (q.a) { world.scene.remove(q.a.root); q.a = null; q.s = 'out'; } g.rig.position.set(0, 0, 0); g.rig.rotation.y = 0; world.follow(0, 0); $('#wl').style.opacity = $('#wr').style.opacity = 0; g.me.root.position.set(-.12, 0, 0); g.me.root.rotation.y = 0; ariel.v = 0; ariel.set(win ? 'cheer' : 'sad'); ariel.root.position.set(.85, 0, .35); ariel.root.rotation.y = -.3; g.can.root.position.set(-1.25, 0, -.9); g.can.root.rotation.y = -.5; frame(true); cam.position.z += 1.2; snd.hush(true); snd.play(win ? 'win' : 'lose'); setTimeout(() => { if (G === g || !G) snd.hush(false); }, win ? 3400 : 2900);
-    const last = idx === total - 1; $('#etit').textContent = win ? 'Ganhaste!' : 'Ficaste sem vidas'; $('#emsg').textContent = win ? (last ? `Venceste todos os níveis de ${LANDS.find(q => q.id === land).name}!` : fresh ? (lvl === LEVELS - 1 ? `Desbloqueaste a dificuldade ${DIFF[dif + 1].name}!` : `Desbloqueaste o nível ${lvl + 2}!`) : 'Resististe até ao fim!') : `Faltavam ${Math.ceil(g.t)} s. Tenta outra vez!`; $('#epts').textContent = nf.format(g.pts); $('#ehit').textContent = g.hits; $('#ebest').textContent = nf.format(Math.max(old, g.pts));
-    $('#enext').textContent = win && !last ? 'Nível seguinte' : win ? 'Escolher cenário' : 'Tentar outra vez'; $('#enext').onclick = () => { snd.play('click'); if (win && !last) startGame(land, Math.floor((idx + 1) / LEVELS), (idx + 1) % LEVELS); else if (win) leave('lands'); else startGame(land, dif, lvl); }; $('#eagain').hidden = !win; $('#eagain').parentNode.style.gridTemplateColumns = win ? '' : '1fr'; ui('end');
+    const last = idx === total - 1; $('#etit').textContent = win ? 'Ganhaste!' : 'Ficaste sem vidas'; $('#emsg').textContent = win ? (fresh ? `Desbloqueaste o nível ${lvl + 2}!` : lvl === LEVELS - 1 ? `Venceste o último nível de ${DIFF[dif].name}!` : 'Resististe até ao fim!') : `Faltavam ${Math.ceil(g.t)} s. Tenta outra vez!`; $('#epts').textContent = nf.format(g.pts); $('#ehit').textContent = g.hits; $('#ebest').textContent = nf.format(Math.max(old, g.pts));
+    $('#enext').textContent = win && !last ? (lvl === LEVELS - 1 ? `Passar a ${DIFF[dif + 1].name}` : 'Nível seguinte') : win ? 'Escolher cenário' : 'Tentar outra vez'; $('#enext').onclick = () => { snd.play('click'); if (win && !last) startGame(land, Math.floor((idx + 1) / LEVELS), (idx + 1) % LEVELS); else if (win) leave('lands'); else startGame(land, dif, lvl); }; $('#eagain').hidden = !win; $('#eagain').parentNode.style.gridTemplateColumns = win ? '' : '1fr'; ui('end');
   }, win ? 350 : 700);
 }
 let cft = 0; function confetti(dt) { cft -= dt; if (cft > 0) return; cft = .07; for (let i = 0; i < 5; i++) conf.add(V((Math.random() - .5) * 5, 4.1 + Math.random(), Math.random() * 2.6 - .8), V((Math.random() - .5) * 2, -.6, 0), .09 + Math.random() * .06, 3.2, ['#ff4d6a', '#ffd34d', '#4db8ff', '#6fe08a', '#c58bff', '#ff9a3d'][Math.floor(Math.random() * 6)]); }
@@ -225,14 +228,14 @@ function go(s) { mode = s; if (TABS.includes(s)) db.tab = s; if (s === 'chars') 
 const leave = s => { clearGame(); snd.hush(false); paused = false; $('#wl').style.opacity = $('#wr').style.opacity = 0; go(s); };
 function cards() { $('#cards').innerHTML = ''; for (const l of LANDS) { const b = document.createElement('button'); b.className = 'land' + (l.id === land ? ' sel' : ''); b.style.backgroundImage = `url(${l.id}.jpg)`; b.innerHTML = `<span><b>${l.name}</b>${l.desc}</span>`; b.onclick = () => { snd.play('click'); land = db.land = l.id; save(); go('levels'); }; $('#cards').append(b); } }
 function levels() {
-  $('#pick').textContent = `${FAMILY[ci].name} · ${LANDS.find(l => l.id === land).name}`; const o = db.open[land] || 0; $('#lv').innerHTML = '';
-  DIFF.forEach((d, i) => { const c = document.createElement('div'); c.className = 'dif'; c.innerHTML = `<h3>${d.name}</h3><p>${d.desc}</p><div></div>`; for (let n = 0; n < LEVELS; n++) { const x = i * LEVELS + n, b = document.createElement('button'), h = db.best?.[[land, i, n].join('.')] || 0; b.disabled = x > o; if (x === o) b.className = 'cur'; b.innerHTML = x > o ? svg('lock') : `${n + 1}${h ? `<small>${h}</small>` : ''}`; b.setAttribute('aria-label', `${d.name}, nível ${n + 1}${x > o ? ', bloqueado' : ''}`); b.onclick = () => { snd.play('click'); startGame(land, i, n); }; c.lastChild.append(b); } $('#lv').append(c); });
+  $('#pick').textContent = `${FAMILY[ci].name} · ${LANDS.find(l => l.id === land).name}`; $('#lv').innerHTML = '';
+  DIFF.forEach((d, i) => { const c = document.createElement('div'); const o = unlocked(land, i); c.className = 'dif'; c.innerHTML = `<h3>${d.name}</h3><p>${d.desc}</p><div></div>`; for (let n = 0; n < LEVELS; n++) { const x = n, b = document.createElement('button'), h = db.best?.[[land, i, n].join('.')] || 0; b.disabled = x > o; if (x === o) b.className = 'cur'; b.innerHTML = x > o ? svg('lock') : `${n + 1}${h ? `<small>${h}</small>` : ''}`; b.setAttribute('aria-label', `${d.name}, nível ${n + 1}${x > o ? ', bloqueado' : ''}`); b.onclick = () => { snd.play('click'); startGame(land, i, n); }; c.lastChild.append(b); } $('#lv').append(c); });
 }
 const modal = h => { $('#mb').innerHTML = h; $('#modal').hidden = false; $('.paper').scrollTop = 0; paused = true; $('#mx').hidden = false; }, shut = () => { $('#modal').hidden = true; paused = false; clock.getDelta(); };
 function info() {
   modal(`<div class="app"><img src="icon-192.png" alt=""><div><h2>Snow</h2><p>Versão ${ver}</p><p>Autor: Helder Ferreira</p></div></div>
-<h3>Como jogar</h3><ul><li>Escolhe a personagem, o cenário, a dificuldade e o nível.</li><li><b>Caminhar:</b> arrasta o comando redondo no canto inferior esquerdo.</li><li><b>Olhar à volta:</b> arrasta o dedo no cenário.</li><li><b>Disparar:</b> toca numa bola de neve para a acertares com o teu canhão antes que chegue a ti.</li><li>Uma seta vermelha avisa quando vem uma bola de fora do ecrã. Também te podes desviar.</li><li>Cada bola acertada vale <b>10 pontos</b>.</li><li>Começas com <b>5 vidas</b>. Cada bola que te atinge tira <b>⅓ de vida</b>.</li><li>Às vezes aparece um <b>yeti</b> que te atira um presente. Acerta-lhe para recuperares ⅓ de vida.</li><li>Aguenta até o tempo acabar para venceres e desbloqueares o nível seguinte.</li></ul>
-<h3>Dificuldade</h3><ul><li><b>Principiante:</b> ritmo normal.</li><li><b>Avançado:</b> mais 50% de bolas e de velocidade.</li><li><b>Especialista:</b> o dobro das bolas e da velocidade.</li></ul>
+<h3>Como jogar</h3><ul><li>Escolhe a personagem, o cenário, a dificuldade e o nível.</li><li><b>Caminhar:</b> arrasta o comando redondo no canto inferior esquerdo.</li><li><b>Olhar à volta:</b> arrasta o dedo no cenário.</li><li><b>Disparar:</b> toca numa bola de neve para a acertares com o teu canhão antes que chegue a ti.</li><li>Uma seta vermelha avisa quando vem uma bola de fora do ecrã. Também te podes desviar.</li><li>Cada bola acertada vale <b>10 pontos</b>.</li><li>Começas com <b>5 vidas</b>. Cada bola que te atinge tira <b>⅓ de vida</b>.</li><li>Às vezes aparece um <b>yeti</b> que te atira um presente. Acerta-lhe para recuperares ⅓ de vida.</li><li>Aguenta até o tempo acabar para venceres e desbloqueares o nível seguinte dessa dificuldade.</li><li>Podes jogar em qualquer dificuldade desde o início.</li></ul>
+<h3>Dificuldade</h3><ul><li><b>Iniciado:</b> ritmo normal.</li><li><b>Avançado:</b> mais 50% de bolas e de velocidade.</li><li><b>Especialista:</b> o dobro das bolas e da velocidade.</li></ul>
 <button class="btn" id="ms"></button><button class="btn red" id="mu">Forçar atualização</button><p class="msg" id="mm" role="status"></p>`);
   const l = () => $('#ms').textContent = db.on ? 'Desligar som e música' : 'Ligar som e música'; l(); $('#ms').onclick = () => { sound(); l(); };
   $('#mu').onclick = async () => { const b = $('#mu'), m = t => { const e = $('#mm'); if (e) e.textContent = t; }; b.disabled = true; m('A transferir a versão mais recente…'); try { await install(); m('Atualizado. A reiniciar…'); await wait(500); location.reload(); } catch { m(navigator.onLine === false ? 'Sem ligação à Internet. Tenta mais tarde.' : 'Não foi possível atualizar. Verifica a ligação e tenta outra vez.'); b.disabled = false; } };
@@ -253,7 +256,7 @@ document.addEventListener('visibilitychange', () => { snd.sleep(document.hidden)
 for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, q => q.preventDefault());
 
 // ---------- instalar e atualizar ----------
-let ver = '1.1.0', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
+let ver = '1.1.1', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
 async function net(u, ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store', signal: c.signal }); if (!r.ok) throw Error(u); return r; } finally { clearTimeout(t); } }
 async function install() { // descarrega tudo primeiro e só depois substitui
   const vr = await net('version.json', 8000), v = await vr.clone().json(), all = await Promise.all(v.files.map(async f => [f, await net(f, 60000)])); if (!swOK) return v.version;

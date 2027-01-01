@@ -1,4 +1,4 @@
-SNOW 1.1.0 - Autor: Helder Ferreira
+SNOW 1.1.1 - Autor: Helder Ferreira
 
 PUBLICAR NO GITHUB PAGES
 1. Em github.com cria um repositório público chamado snow.
@@ -12,6 +12,6 @@ INSTALAR NO IPHONE
 3. Abre o Snow pelo ícone uma vez com Internet e espera que o jogo arranque. Depois funciona sem ligação.
 
 PUBLICAR UMA NOVA VERSÃO
-Substitui os ficheiros alterados e sobe o número em version.json (por exemplo, 1.1.1).
+Substitui os ficheiros alterados e sobe o número em version.json (por exemplo, 1.1.2).
 No arranque seguinte com Internet, o jogo atualiza-se sozinho.
 As pontuações e os níveis desbloqueados mantêm-se.
