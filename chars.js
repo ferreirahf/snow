@@ -10,6 +10,10 @@ export const FAMILY = [
   { id: 'ana', name: 'Mãe Ana', short: 'Ana', cannon: ['#4a7fa8', '#f4f1e6'], bg: '#d7e4dc' },
   { id: 'mafalda', name: 'Mafalda', short: 'Mafalda', cannon: ['#e57fa6', '#7c62b8'], bg: '#ffc3d2' },
   { id: 'daniel', name: 'Daniel', short: 'Daniel', cannon: ['#f4f6f8', '#e0392f'], bg: '#b9dcfb' },
+  { id: 'ze', name: 'Tio Zé', short: 'Zé', cannon: ['#6f6a3f', '#c3c9d0'], bg: '#e3dcc0' },
+  { id: 'ines', name: 'Tia Inês', short: 'Inês', cannon: ['#9c2230', '#f1e4cb'], bg: '#f3cdbb' },
+  { id: 'ida', name: 'Avó Ida', short: 'Ida', cannon: ['#5f4088', '#f0953a'], bg: '#dccbec' },
+  { id: 'manuel', name: 'Avô Manuel', short: 'Manuel', cannon: ['#27324f', '#f4f6f8'], bg: '#c6d3e6' },
 ];
 
 // ---------- cabeça ----------
@@ -65,7 +69,7 @@ function mouthOpen(H, w = .155, y = -.19, d = .15, teeth = .3) {
 }
 function mouthSad(H, w = .11, y = -.25) { const b = new Bag(), p = []; for (let i = 0; i <= 8; i++) { const k = i / 4 - 1; p.push(H.s(k * w, y - k * k * .05, .008)); } b.add(tube(p, .013, 20), '#8c3b34'); return b.geo(); }
 function glasses(b, H, o) {
-  const X = .174, y = .045, w = (o.w || .125) + .016, h = o.h || .088, z = H.z(.1, y) + .055, pw = 4;
+  const X = o.x || .174, y = o.y ?? .045, w = (o.w || .125) + .016, h = o.h || .088, z = H.z(.1, y) + .055, pw = o.pw || 4;
   for (const s of [-1, 1]) {
     const L = [], top = [], bt = []; for (let i = 0; i < 28; i++) { const a = i / 28 * PI * 2, c = Math.cos(a), q = Math.sin(a); const x = Math.sign(c) * Math.abs(c) ** (2 / pw) * w, yy = Math.sign(q) * Math.abs(q) ** (2 / pw) * h * (q < 0 ? .95 : 1); const pt = [s * X + x, y + yy, z - Math.abs(s * X + x) * .16]; L.push(pt); (q >= -.3 ? top : bt).push(pt); }
     if (o.half) { b.add(tube(L, .005, 50, true), '#c9bdb4'); b.add(tube([L[26], ...L.slice(0, 16)], .0115, 40), o.col); } else b.add(tube(L, o.r || .014, 56, true), o.col);
@@ -76,12 +80,15 @@ function glasses(b, H, o) {
 const strand = (c1, c2, f = 26) => (x, y, z) => mix(c1, c2, noise(Math.atan2(x, z + .001) * f * .6 + y * 2, y * 2.2 + 9) * 1.1 - .1);
 const hairShell = (b, H, t, col) => b.add(warp(H, t, 84, 60), col);
 
+// madeixa: tubo que nasce fino, engrossa e acaba em ponta
+const wisp = (pts, r, seg = 18, _c, n = 7) => { const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p)), false, 'centripetal'), g = new T.TubeGeometry(c, seg, r, n, false), a = g.attributes.position; for (let i = 0; i <= seg; i++) { const k = i / seg, q = c.getPointAt(k), f = Math.max(.02, Math.min(1, .25 + k * 3.2) * Math.pow(1 - k ** 2.6, .75) * 1.15); for (let j = 0; j <= n; j++) { const v = i * (n + 1) + j; a.setXYZ(v, q.x + (a.getX(v) - q.x) * f, q.y + (a.getY(v) - q.y) * f, q.z + (a.getZ(v) - q.z) * f); } } return g; };
 // ---------- corpo ----------
 const prof = (pts) => { const f = y => { for (let i = 1; i < pts.length; i++) if (y <= pts[i][0]) { const k = clamp((y - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0])), s = k * k * (3 - 2 * k); return lerp(pts[i - 1][1], pts[i][1], s); } return pts[pts.length - 1][1]; }; f.y0 = pts[0][0]; f.y1 = pts[pts.length - 1][0]; f.d = .8; f.s = (x, y, o = 0) => { const r = f(y); return [x, y, r * f.d * Math.sqrt(Math.max(.02, 1 - (x / r) ** 2)) + o]; }; return f; };
 const torso = (b, f, col) => { const p = []; for (let i = 0; i <= 24; i++) { const y = lerp(f.y0, f.y1, i / 24); p.push(new T.Vector2(f(y), y)); } p.unshift(new T.Vector2(.001, f.y0)); p.push(new T.Vector2(.001, f.y1)); const g = new T.LatheGeometry(p, 36); g.scale(1, 1, f.d); g.computeVertexNormals(); b.add(g, col); };
 const arm = (o) => { const b = new Bag(), L = o.len || .4; // pende para -y
   if (o.short) { b.add(cap(.1, .1), o.sleeve, { p: [0, -.07, 0] }); b.add(torus(.088, .014), o.trim || o.sleeve, { p: [0, -.165, 0], r: [PI / 2, 0, 0] }); b.add(cap(.062, L - .16), o.skin, { p: [0, -.2, .012] }); }
   else { b.add(cap(.1, L * .42), o.sleeve, { p: [0, -L * .25, 0] }); b.add(cap(.086, L * .36), o.sleeve, { p: [0, -L * .66, .03], r: [-.16, 0, 0] }); b.add(torus(.072, .022), o.cuff || o.sleeve, { p: [0, -L * .9, .055], r: [PI / 2 - .16, 0, 0] }); }
+  if (o.wrap) { b.add(cap(.125, o.wrap), '#a82231', { p: [0, -.02 - o.wrap / 2, 0], s: [1.03, 1, 1.08] }); const r = rng(o.side + 5); for (let i = 0; i < 26; i++) { const a = r() * 6.28, y = -.02 - r() * o.wrap; b.add(sph(6), i % 3 ? '#e9dcc4' : '#7d1523', { p: [Math.cos(a) * .127, y, Math.sin(a) * .133], s: [.011, .015, .011] }); } }
   b.add(sph(14), o.skin, { p: [0, -L - .05, .07], s: [.07, .08, .072] }); b.add(cap(.022, .05, 8), o.skin, { p: [.045 * (o.side || 1), -L - .03, .115], r: [.5, 0, .3] }); for (let i = 0; i < 3; i++) b.add(sph(8), o.skin, { p: [(i - 1) * .034, -L - .1, .1], s: .026 });
   return b.geo(); };
 const leg = (o) => { const b = new Bag(), h = .42; b.add(cyl(o.r || .115, (o.r || .115) * .86, h, 14), o.col, { p: [0, -h / 2, 0] }); if (o.stripe) b.add(box(), o.stripe, { p: [(o.r || .115) * .93 * o.side, -h / 2, 0], s: [.02, h, .035], r: [0, 0, .035 * o.side] }); b.add(torus((o.r || .115) * .86, .018), o.col, { p: [0, -h + .03, 0], r: [PI / 2, 0, 0] });
@@ -171,11 +178,65 @@ function family(id) {
     rocket(t, F.s, .01, .68, .16, -.5); star(t, F.s, -.14, .84, .035); star(t, F.s, .17, .55, .03); star(t, F.s, -.17, .52, .025, '#fff3c9'); star(t, F.s, .16, .88, .022, '#ffffff');
     A = { sleeve: '#2f4a80', short: 1, trim: '#263d6d', skin: o.skin, len: .36 }; L = { col: '#55637a', shoe: '#e0392f', sole: '#ffffff', lace: '#ffffff', r: .115 };
   }
+
+  // gola de fecho aberta, como a do Alfredo
+  const zipCollar = (c1, c2, zip, inner) => { for (const q of [-1, 1]) { t.add(patch((u, v) => { const a = q * lerp(.35, 2.6, q > 0 ? u : 1 - u), R = lerp(.18, .222, v); return [Math.sin(a) * R, lerp(1.0, 1.12, v), Math.cos(a) * R * .95 + .01]; }, 16, 5), (x, y) => mix(c1, c2, Math.sin(y * 420) * .5 + .5)); t.add(tube([[q * .014, .9, .255], [q * .09, .99, .238], [q * .18, 1.085, .155]], .011, 12), zip); } t.add(patch((u, v) => F.s((u * 2 - 1) * .1 * v, lerp(.88, 1.04, v), .012), 6, 5), inner); t.add(tube([F.s(0, .9, .012), F.s(0, .79, .012), F.s(0, .7, .012)], .009, 10), zip); t.add(rbox(.032, .06, .016, .006), '#dfe3e8', { p: F.s(0, .875, .022) }); };
+  if (id === 'ze') {
+    P.scale = 1.01; o = { skin: '#eeaa7c', blush: '#e07f5f', bl: .28, nose: .086, noseRed: .2, lines: 1, forehead: 2, bcol: '#43342c', bw: .026, by: .18 }; H = mkH({ a: .44, b: .52, jaw: .05 }); head(h, H, { ...o, stubble: .5, stubbleCol: '#8f8072' }); eyes(e, H, { w: .062, h: .052, iris: '#3f2419', lid: .012 });
+    const g = (x, y, z) => { const k = noise(Math.atan2(x, z + .001) * 15 + y * 2, y * 2.2 + 9); return k > .7 ? mix('#63646b', '#b4b5ba', (k - .7) * 3.3) : mix('#3d3e45', '#63646b', k * 1.3); };
+    hairShell(h, H, (x, y, z) => lerp(-.05, .085 + .02 * Math.max(0, y) - .01 * noise(x * 14, z * 14), smooth(-.05, .13, Math.max(y - .6 - .09 * x - .05 * Math.cos(x * 9), lerp(-.1, .22, smooth(.05, .32, y)) - z) + Math.min(0, (y + .42) * 2))), g);
+    for (let i = 0; i < 15; i++) { const k = i / 14, z0 = lerp(.34, -.15, k), y0 = .44, P0 = [.16 - k * .05, y0 + .1, z0], x1 = -.12 - r() * .1, x2 = -.36 - r() * .06; h.add(wisp([P0, [.02, .6 - Math.abs(z0) * .18, z0 + .06], [x1, .55 - Math.abs(z0) * .2, z0 + .05], [x2, .36 + r() * .06, z0 * .8]], .038 + r() * .016, 14, false, 6), ['#54555c', '#8d8e94', '#45464d', '#b9babf', '#64656c'][i % 5]); }
+    for (let i = 0; i < 8; i++) h.add(wisp([[.18, .53, .3 - i * .07], [.3, .5, .27 - i * .07], [.4 + r() * .03, .33, .2 - i * .06]], .026, 9, false, 6), ['#54555c', '#9a9ba1', '#45464d'][i % 3]);
+    for (const [a, b2, c] of [[[.1, .55, .1], [.2, .64, .1], [.33, .62, .1]], [[.04, .57, .12], [-.06, .65, .13], [-.2, .63, .12]]]) h.add(wisp([a, b2, c], .034, 10), '#54555c');
+    for (const q of [-1, 1]) h.add(wisp([[q * .41, .24, .13], [q * .438, .1, .12], [q * .44, -.04, .11]], .035, 8), '#4d4e55');
+    for (let i = 0; i < 90; i++) { const u = r() * 2 - 1, up = i % 3 === 0, x = u * (up ? .17 : .25), y = up ? -.135 - r() * .035 - x * x * .6 : -.34 - r() * .1 + x * x * 1.7; const q = H.s(x, y, .002); h.add(box(), i % 2 ? '#6f6258' : '#b3a89c', { p: q, s: [.004, .024, .004], r: [0, x * 2, u * .5] }); }
+    F = prof([[.36, .3], [.6, .33], [.9, .345], [1.02, .23], [1.1, .15]]); torso(t, F, (x, y, z) => mix('#7f6b48', '#6c5a3b', noise(x * 50, y * 50 + z * 30) * .7)); neck(t, o.skin); t.add(torus(.3, .022, 40), '#63523a', { p: [0, .38, 0], r: [PI / 2, 0, 0], s: [1, .82, 1] }); zipCollar('#77683f', '#5f5334', '#b5bac0', '#22304a');
+    A = { sleeve: '#7a6745', cuff: '#63523a', skin: o.skin, len: .42 }; L = { col: '#3a4258', shoe: '#5f4330', sole: '#2e231c', lace: '#caa46a' };
+  }
+  if (id === 'ines') {
+    P.scale = .97; o = { skin: '#f1b48c', blush: '#e8846a', bl: .42, nose: .07, noseRed: .24, lines: 1, bcol: '#5a4031', bw: .016, by: .18 }; H = mkH({ a: .43, b: .51, jaw: .02 }); head(h, H, o); eyes(e, H, { w: .06, h: .055, lashes: 1, lid: .012, iris: '#3f261b' });
+    const c1 = '#3f281c', c2 = '#6b4a33', cs = ['#4a3022', '#5d3f2b', '#3f281c', '#6b4a33'];
+    hairShell(h, H, (x, y, z) => { const p = x - .07, part = .055 * Math.exp(-((p / .03) ** 2)) * (z > -.3 ? 1 : 0); return lerp(-.05, .07, smooth(-.05, .12, Math.max(y - .8 + .5 * Math.abs(p), .12 - z) + Math.min(0, (y + .75) * 2))) - part; }, strand(c1, c2, 20));
+    // madeixas longas sobre o ombro
+    for (let i = 0; i < 13; i++) { const k = i / 12, q = (r() - .5) * .05; h.add(wisp([[-.3 - k * .1, .34 - k * .1, .26 - k * .3], [-.46, .05, .2 - k * .26], [-.5 + k * .05 + q, -.3, .2 - k * .12], [-.4 + k * .17 + q, -.6, .33 - k * .03], [-.34 + k * .2 - q, -.86 + r() * .05, .37 + (i % 3) * .02], [-.3 + k * .15 + q * 2, -1.04 - r() * .09, .33]], .048 + r() * .018, 26, false, 7), cs[i % 4]); }
+    for (let i = 0; i < 7; i++) { const k = i / 6; h.add(wisp([[.3 + k * .08, .36 - k * .12, .25 - k * .25], [.45, .08, .19 - k * .25], [.49, -.2, .1 - k * .16], [.42 - k * .1, -.46, -.05 - k * .15], [.3 - k * .2, -.62, -.2 - k * .1]], .052 + r() * .016, 20, false, 7), cs[(i + 1) % 4]); }
+    for (let i = 0; i < 13; i++) { const x = -.36 + i * .06; h.add(wisp([[x, .12, -.42 + x * x * .6], [x * 1.05, -.4, -.42 + x * x * .4], [x * .95 - .03, -.78 - r() * .16, -.36]], .07, 18, false, 7), cs[i % 4]); }
+    F = prof([[.36, .3], [.6, .32], [.88, .31], [1.02, .21], [1.1, .14]]); torso(t, F, (x, y, z) => mix('#6a3d24', '#58311c', noise(x * 50, y * 50 + z * 30) * .6)); neck(t, o.skin); for (let i = 0; i < 4; i++) t.add(torus(.168 - i * .004, .034, 28), i % 2 ? '#5b331e' : '#6a3d24', { p: [0, 1.005 + i * .034, 0], r: [PI / 2, 0, 0] }); t.add(torus(.298, .02, 40), '#54301c', { p: [0, .38, 0], r: [PI / 2, 0, 0], s: [1, .82, 1] });
+    { const p = []; for (let i = 0; i <= 16; i++) { const y = lerp(.44, 1.06, i / 16); p.push(new T.Vector2(F(y) + .045 + .012 * Math.sin(i * 1.7), y)); } const a0 = .42, a1 = PI * 2 - 1.2, g = new T.LatheGeometry(p, 44, a0, a1 - a0); g.scale(1, 1, .84); g.computeVertexNormals(); const back = g.clone(); back.setIndex([...g.index.array].reverse()); back.computeVertexNormals(); t.add(g, (x, y, z) => mix('#b32838', '#7d1626', noise(x * 36 + z * 30, y * 44))); t.add(back, '#7d1626'); for (const a of [a0, a1]) { const q = []; for (let i = 0; i <= 10; i++) { const y = lerp(.44, 1.06, i / 10), R = F(y) + .05; q.push([Math.sin(a) * R, y, Math.cos(a) * R * .84]); } t.add(tube(q, .024, 20), '#a82231'); } for (let i = 0; i < 150; i++) { const a = lerp(a0 + .06, a1 - .06, r()), y = lerp(.47, 1.02, r()), R = F(y) + .056; t.add(sph(6), i % 4 ? '#e9dcc4' : '#cfae86', { p: [Math.sin(a) * R, y, Math.cos(a) * R * .84], s: [.011, .016, .011] }); } for (let i = 0; i < 44; i++) { const a = lerp(a0, a1, i / 43), R = F(.44) + .045; t.add(cap(.009, .05, 5), i % 3 ? '#a82231' : '#e9dcc4', { p: [Math.sin(a) * R, .41, Math.cos(a) * R * .84] }); } }
+    A = { sleeve: '#63391f', cuff: '#54301c', skin: o.skin }; L = { col: '#2f3a52', shoe: '#7a4a2e', sole: '#3a271c', lace: '#e9dcc4' };
+  }
+  if (id === 'ida') {
+    P.scale = .93; o = { skin: '#f2b58d', blush: '#e87f66', bl: .45, nose: .08, noseRed: .26, lines: 1, forehead: 2, bcol: '#54392c', bw: .018, by: .2 }; H = mkH({ a: .45, b: .49, jaw: .07 }); head(h, H, o); eyes(e, H, { w: .058, h: .056, lid: .012, iris: '#3f261b' }); glasses(h, H, { col: '#cdbb9c', x: .182, y: .02, w: .136, h: .118, pw: 2.7, r: .0085 });
+    const cs = ['#6e3c22', '#8a5030', '#5d311b', '#7a4529'];
+    hairShell(h, H, (x, y, z) => { const p = x + .05, part = .05 * Math.exp(-((p / .035) ** 2)) * (z > -.3 ? 1 : 0); return lerp(-.05, .085, smooth(-.05, .12, Math.max(y - .8 + .5 * Math.abs(p), .14 - z) + Math.min(0, (y + .6) * 2))) - part; }, strand('#5d311b', '#8f5433', 20));
+    for (const q of [-1, 1]) { for (let i = 0; i < 6; i++) { const k = i / 5; h.add(wisp([[q * (.1 + k * .05), .5 - k * .03, .22 - k * .2], [q * .33, .4, .28 - k * .3], [q * .47, .16, .2 - k * .3], [q * .5, .02, .16 - k * .3], [q * (.59 + r() * .03), -.03 + r() * .03, .17 - k * .28]], .06 + r() * .014, 18, false, 7), cs[i % 4]); } for (let i = 0; i < 6; i++) { const k = i / 5; h.add(wisp([[q * .46, .08, .12 - k * .36], [q * .53, -.12, .13 - k * .36], [q * .48, -.28, .15 - k * .34], [q * .44, -.38, .14 - k * .32], [q * (.5 + r() * .04), -.47 - r() * .03, .15 - k * .3]], .066, 16, false, 7), cs[(i + 2) % 4]); } }
+    for (let i = 0; i < 11; i++) { const x = -.36 + i * .072; h.add(wisp([[x, .2, -.42 + x * x * .6], [x * 1.05, -.22, -.47 + x * x * .7], [x * 1.05, -.42, -.42 + x * x * .6], [x * 1.15, -.56, -.49 + x * x * .6]], .072, 16, false, 7), cs[i % 4]); }
+    F = prof([[.36, .32], [.62, .355], [.9, .33], [1.02, .22], [1.1, .14]]); torso(t, F, '#e88b35'); neck(t, o.skin); t.add(torus(.15, .02, 26), '#d67a28', { p: [0, 1.045, .005], r: [PI / 2, 0, 0] });
+    { const p = [], a0 = .1; for (let i = 0; i <= 18; i++) { const y = lerp(.34, 1.05, i / 18); p.push(new T.Vector2(F(y) + .024, y)); } const g = new T.LatheGeometry(p, 48, 0, PI * 2), q = g.attributes.position; /* decote em V */ for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), R = Math.hypot(x, z), a = Math.atan2(x, z), m = lerp(.02, .62, smooth(.66, 1.02, y)); if (Math.abs(a) < .9) { const b = Math.sign(a || 1) * lerp(m, .9, Math.abs(a) / .9); q.setXYZ(i, Math.sin(b) * R, y, Math.cos(b) * R); } } const idx = [], ia = g.index.array; for (let i = 0; i < ia.length; i += 3) { const as = [0, 1, 2].map(k => Math.atan2(q.getX(ia[i + k]), q.getZ(ia[i + k]))); if (Math.min(...as) < -.001 && Math.max(...as) > .001 && Math.max(...as) - Math.min(...as) < 2) continue; idx.push(ia[i], ia[i + 1], ia[i + 2]); } g.setIndex(idx); g.scale(1, 1, .82); g.computeVertexNormals(); t.add(g, (x, y, z) => mix('#64458c', '#523873', noise(x * 50, y * 50 + z * 30) * .6));
+      for (const s2 of [-1, 1]) { const ed = []; for (let i = 0; i <= 14; i++) { const y = lerp(.35, .99, i / 14), R = F(y) + .03, a = s2 * (lerp(.02, .62, smooth(.66, 1.02, y)) + .045); ed.push([Math.sin(a) * R, y, Math.cos(a) * R * .82 + .004]); } t.add(tube(ed, .0135, 30), '#efe4d2');
+        const cf = (u, v) => { const a = s2 * lerp(.5, 2.7, s2 > 0 ? u : 1 - u), w = s2 > 0 ? u : 1 - u, R = lerp(.17, .285 - w * .05, v); return [Math.sin(a) * R, lerp(1.11, .965 + w * .05, v), Math.cos(a) * R * .9 + .015]; }; t.add(patch((u, v) => cf(u, 1 - v), 18, 6), '#6b4a95'); const e2 = []; for (let i = 0; i <= 16; i++) { const p2 = cf(i / 16, 1); e2.push([p2[0] * 1.01, p2[1], p2[2] + .004]); } t.add(tube(e2, .0135, 30), '#efe4d2'); const fe = []; for (let i = 0; i <= 5; i++) fe.push(cf(s2 > 0 ? 0 : 1, i / 5)); t.add(tube(fe, .0135, 8), '#efe4d2'); } }
+    t.add(torus(.33, .016, 40), '#4b3369', { p: [0, .35, 0], r: [PI / 2, 0, 0], s: [1.02, .84, 1] });
+    A = { sleeve: '#5f4188', cuff: '#efe4d2', skin: o.skin }; L = { col: '#4a4458', shoe: '#6b4a95', sole: '#efe4d2', lace: '#efe4d2', r: .12 };
+  }
+  if (id === 'manuel') {
+    P.scale = .98; o = { skin: '#f0b084', blush: '#e5694f', bl: .62, nose: .09, noseRed: .32, forehead: 2, bcol: '#a9a39c', bw: .024, by: .2, my: -.065 }; H = mkH({ a: .43, b: .53, jaw: .04 }); head(h, H, o); eyes(e, H, { w: .06, h: .052, iris: '#4a2a1a', lid: .011 });
+    const cs = ['#f3f1ec', '#dcd9d3', '#ffffff', '#c9c6c1'];
+    hairShell(h, H, (x, y, z) => lerp(-.05, .05, smooth(-.05, .12, Math.max(y - .79 - .05 * x - z * .05, .14 - z) + Math.min(0, (y + .4) * 2))), strand('#cfccc7', '#ffffff', 30));
+    for (let i = 0; i < 12; i++) { const k = i / 11, z = lerp(.24, -.3, k); h.add(wisp([[.2, .47 - k * .02, z], [.05, .58 - Math.abs(z) * .22, z + .03], [-.14, .55 - Math.abs(z) * .22, z + .02], [-.34, .36, z * .8 - .02]], .036 + r() * .014, 14, false, 6), cs[i % 4]); }
+    for (const q of [-1, 1]) for (let i = 0; i < 8; i++) { const k = i / 7; h.add(wisp([[q * .3, .4 - k * .05, .15 - k * .4], [q * .43, .25, .16 - k * .4], [q * .47, .1, .13 - k * .4], [q * (.53 + r() * .03), .02 + (i % 2) * .05, .1 - k * .38]], .045, 12, false, 6), cs[(i + 1) % 4]); }
+    for (const q of [-1, 1]) { h.add(sph(10), '#dcd9d3', { p: [q * .42, .03, .12], s: [.028, .11, .04] }); h.add(tube([H.s(q * .15, -.1, .004), H.s(q * .215, -.16, .004), H.s(q * .235, -.23, .004)], .006, 10), '#c98563'); }
+    // bigode farfalhudo
+    for (const q of [-1, 1]) { for (let i = 0; i < 5; i++) { const x = .03 + i * .032; h.add(sph(12), '#f1eee8', { p: H.s(q * x, -.162 - i * i * .0028, .022), s: [.034, .036 - i * .003, .03], r: [0, 0, -q * .35] }); } for (let i = 0; i < 34; i++) { const k = r(), x = .008 + k * .165, y = -.165 - k * k * .05 - r() * .018, p = H.s(q * x, y, .034 + r() * .014); h.add(cone(.013, .075 + r() * .02, 5), cs[i % 4], { p, r: [PI - .25, 0, q * (.12 + k * .75)] }); } }
+    F = prof([[.36, .3], [.6, .34], [.9, .335], [1.02, .23], [1.1, .15]]); torso(t, F, (x, y, z) => mix('#2c3550', '#272d40', noise(x * 50, y * 50 + z * 30) * .6)); neck(t, o.skin); t.add(torus(.305, .022, 40), '#20273a', { p: [0, .37, 0], r: [PI / 2, 0, 0], s: [1, .83, 1] });
+    t.add(torus(.158, .026, 26), '#1b1c22', { p: [0, 1.045, .0], r: [PI / 2, 0, 0] }); for (const q of [-1, 1]) { t.add(patch((u, v) => { const a = q * lerp(.3, PI, q > 0 ? u : 1 - u), R = lerp(.195, .212, v); return [Math.sin(a) * R, lerp(.98, 1.125, v), Math.cos(a) * R * .95 + .008]; }, 18, 4), '#333d5a'); t.add(tube([[q * .012, .89, .262], [q * .04, .98, .245], [q * .066, 1.115, .205]], .011, 10), '#77797f'); } t.add(patch((u, v) => F.s((u * 2 - 1) * .05 * v, lerp(.88, 1.03, v), .012), 4, 4), '#1b1c22');
+    t.add(tube([F.s(0, .89, .012), F.s(0, .7, .012), F.s(0, .5, .012), F.s(0, .39, .012)], .011, 20), '#77797f'); t.add(rbox(.032, .07, .016, .006), '#a7abb2', { p: F.s(0, .86, .024) }); for (const q of [-1, 1]) t.add(tube([F.s(q * .17, .62, .004), F.s(q * .2, .5, .004)], .008, 6), '#1b2030');
+    A = { sleeve: '#2b334c', cuff: '#20273a', skin: o.skin }; L = { col: '#5a5f6e', shoe: '#4a3426', sole: '#241a14', lace: '#241a14' };
+  }
   P.torso = t.geo(); P.head = h.geo(); P.eyes = e.geo(); P.eyeY = .05; P.sh = [F(.94) + .02, .96];
   P.brows = [brow(H, -1, o), brow(H, 1, o)]; P.browY = o.by ?? .19;
-  const sm = mouthSmile(H, id === 'alfredo' ? .13 : .15), op = mouthOpen(H, .16, -.17, id === 'daniel' ? .17 : .14, .28), gr = mouthOpen(H, .165, -.17, .085, .62);
-  P.mouths = { base: id === 'daniel' ? op : (id === 'ana' || id === 'helder') ? gr : sm, open: op, sad: mouthSad(H) };
-  P.arms = [-1, 1].map(side => arm({ ...A, side })); P.legs = [-1, 1].map(side => leg({ ...L, side })); P.headY = 1.5; P.hz = H.z(0, 0); return P;
+  const my = o.my || 0, sm = mouthSmile(H, id === 'alfredo' ? .13 : .15), op = mouthOpen(H, .16, -.17 + my, id === 'daniel' ? .17 : .14, .28), gr = mouthOpen(H, id === 'ida' ? .15 : .165, -.17, id === 'ines' ? .11 : id === 'ida' ? .07 : .085, .62);
+  P.mouths = { base: id === 'daniel' ? op : ['ana', 'helder', 'ze', 'ines', 'ida'].includes(id) ? gr : id === 'manuel' ? op : sm, open: op, sad: mouthSad(H, .11, -.25 + my) };
+  P.arms = [-1, 1].map(side => arm({ ...A, side, wrap: id === 'ines' ? (side > 0 ? .17 : .05) : 0 })); P.legs = [-1, 1].map(side => leg({ ...L, side })); P.headY = 1.5; P.hz = H.z(0, 0); return P;
 }
 function pony(b, pts, r, c1, c2, tie) { const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))); for (let i = 0; i <= 12; i++) { const k = i / 12, p = c.getPoint(k), R = r * (.55 + Math.sin(Math.min(1, k * 1.25) * PI * .62) * .6) * (1 - k ** 4 * .8); b.add(sph(12), i % 2 ? c1 : c2, { p: p.toArray(), s: [R, R * 1.15, R * .9] }); } b.add(torus(r * .6, .024), tie, { p: pts[0], r: [.5, .2, 0] }); }
 

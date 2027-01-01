@@ -85,7 +85,7 @@ function portraits() { // retratos tirados aos modelos 3D
 }
 const face = id => { const k = document.createElement('canvas'); k.width = k.height = 192; if (faces[id]) k.getContext('2d').drawImage(faces[id], 0, 0); return k; };
 let spin = 0, shown, ra = .5; const around = () => { ra += (Math.random() < .5 ? 1 : -1) * (.5 + Math.random() * .7); ra = clamp(ra, -.25, 3.4); return [-.12 + Math.cos(ra) * 1.0, Math.sin(ra) * .95]; }, stroll = () => { const a = Math.random() * PI * 2, r = 1.1 + Math.random() * 1.5; return [G.x + Math.cos(G.yaw) * (.5 + Math.cos(a) * r) - Math.sin(G.yaw) * (.9 + Math.sin(a) * r * .8), G.z - Math.sin(G.yaw) * (.5 + Math.cos(a) * r) - Math.cos(G.yaw) * (.9 + Math.sin(a) * r * .8)]; };
-function showChar(i, quiet) { ci = (i + 6) % 6; const f = FAMILY[ci]; if (shown) stage.scene.remove(shown.root); shown = actor(f.id); shown.go = 0; shown.set(quiet ? 'idle' : 'wave'); shown.hx = shown.hy = 0; spin = quiet ? 0 : -1.2; shown.wt = 1.6; shown.root.scale.setScalar(shown.P.scale); shown.root.position.set(-.16, .34, 0); stage.scene.add(shown.root); if (ariel.root.parent !== stage.scene) { ariel.set('idle'); ariel.to = null; ariel.rest = 1; ariel.root.position.set(.82, .34, .5); ariel.root.rotation.y = -.35; stage.scene.add(ariel.root); } if (!quiet) ariel.hop = 1;  $('#cname').textContent = f.name; [...$('#chips').children].forEach((b, j) => b.setAttribute('aria-pressed', j === ci)); db.char = f.id; save(); }
+function showChar(i, quiet) { ci = (i + FAMILY.length) % FAMILY.length; const f = FAMILY[ci]; if (shown) stage.scene.remove(shown.root); shown = actor(f.id); shown.go = 0; shown.set(quiet ? 'idle' : 'wave'); shown.hx = shown.hy = 0; spin = quiet ? 0 : -1.2; shown.wt = 1.6; shown.root.scale.setScalar(shown.P.scale); shown.root.position.set(-.16, .34, 0); stage.scene.add(shown.root); if (ariel.root.parent !== stage.scene) { ariel.set('idle'); ariel.to = null; ariel.rest = 1; ariel.root.position.set(.82, .34, .5); ariel.root.rotation.y = -.35; stage.scene.add(ariel.root); } if (!quiet) ariel.hop = 1;  $('#cname').textContent = f.name; [...$('#chips').children].forEach((b, j) => b.setAttribute('aria-pressed', j === ci)); db.char = f.id; save(); }
 
 // ---------- jogo ----------
 const ballGs = [0, 1, 2].map(i => lump(i + 1, .2)), ballM = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, emissive: '#9db8d6', emissiveIntensity: .22 }), haloM = new T.SpriteMaterial({ map: softTex, color: '#12366f', transparent: true, opacity: .42, depthWrite: false });
@@ -256,7 +256,7 @@ document.addEventListener('visibilitychange', () => { snd.sleep(document.hidden)
 for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, q => q.preventDefault());
 
 // ---------- instalar e atualizar ----------
-let ver = '1.1.2', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
+let ver = '1.2.0', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
 async function net(u, ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store', signal: c.signal }); if (!r.ok) throw Error(u); return r; } finally { clearTimeout(t); } }
 async function install() { // descarrega tudo primeiro e só depois substitui
   const vr = await net('version.json', 8000), v = await vr.clone().json(), all = await Promise.all(v.files.map(async f => [f, await net(f, 60000)])); if (!swOK) return v.version;
@@ -269,7 +269,7 @@ async function update(say) {
 }
 (async () => {
   const bar = p => $('#bar').style.width = p + '%', say = t => $('#stat').textContent = t, t0 = Date.now(); bar(15);
-  const up = update(say); await wait(60); resize(); stage = makeStage(); bar(30); await wait(20); for (const f of FAMILY) { actor(f.id); bar(30 + FAMILY.indexOf(f) * 7); await wait(10); } ariel = new Ariel(); portraits(); bar(76); for (let i = 1; i < 4; i++) { splats.push(makeSplat(i * 5)); await wait(5); } bar(88);
+  const up = update(say); await wait(60); resize(); stage = makeStage(); bar(30); await wait(20); for (const f of FAMILY) { actor(f.id); bar(30 + FAMILY.indexOf(f) * 4.5); await wait(10); } ariel = new Ariel(); portraits(); bar(76); for (let i = 1; i < 4; i++) { splats.push(makeSplat(i * 5)); await wait(5); } bar(88);
   FAMILY.forEach((f, i) => { const b = document.createElement('button'); b.append(face(f.id)); b.setAttribute('aria-label', f.name); b.onclick = () => { snd.play('click'); showChar(i); }; $('#chips').append(b); });
   const msg = await up; bar(100); say(msg); go('chars'); R.setAnimationLoop(loop); await wait(Math.max(500, 2000 - (Date.now() - t0)));
   // o iOS só deixa tocar música depois de um toque: se for preciso, pede-o aqui para a música começar logo à entrada
