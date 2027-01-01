@@ -256,7 +256,8 @@ document.addEventListener('visibilitychange', () => { snd.sleep(document.hidden)
 for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, q => q.preventDefault());
 
 // ---------- instalar e atualizar ----------
-let ver = '1.3.0', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
+let ask = null, onAsk = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; onAsk?.(); });
+let ver = '1.3.1', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
 async function net(u, ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store', signal: c.signal }); if (!r.ok) throw Error(u); return r; } finally { clearTimeout(t); } }
 async function install() { // descarrega tudo primeiro e só depois substitui
   const vr = await net('version.json', 8000), v = await vr.clone().json(), all = await Promise.all(v.files.map(async f => [f, await net(f, 60000)])); if (!swOK) return v.version;
@@ -275,8 +276,11 @@ async function update(say) {
   // o iOS só deixa tocar música depois de um toque: se for preciso, pede-o aqui para a música começar logo à entrada
   if (db.on) { snd.unlock(); await wait(250); if (snd.state() !== 'running') { $('#barw').hidden = true; $('#enter').hidden = false; await new Promise(r => { $('#splash').onclick = r; }); snd.unlock(); } }
   snd.begin();
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches, emb = window.top !== window;
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alone = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches, emb = window.top !== window;
   if (ios && !alone && !emb) { hint = true; $('#hint').innerHTML = 'Para instalares: toca em <b>Partilhar</b> e depois em <b>Adicionar ao ecrã principal</b>.<button>Agora não</button>'; $('#hint button').onclick = () => { hint = false; $('#hint').hidden = true; }; }
+  // Android: botão de instalar, e botão "voltar" do telemóvel a navegar dentro do jogo
+  const offer = () => { if (!ask || alone || emb) return; hint = true; $('#hint').innerHTML = 'Instala o jogo para jogares sem Internet.<button>Instalar</button><button>Agora não</button>'; const [a, b] = $('#hint').querySelectorAll('button'), off = () => { hint = false; $('#hint').hidden = true; }; a.onclick = async () => { const q = ask; ask = null; off(); try { await q.prompt(); } catch { } }; b.onclick = off; $('#hint').hidden = mode !== 'chars'; }; onAsk = offer; offer(); addEventListener('appinstalled', () => { ask = null; hint = false; $('#hint').hidden = true; });
+  if (/Android/.test(navigator.userAgent) && !emb) { const arm = () => history.pushState({ jogo: 1 }, ''); arm(); addEventListener('popstate', () => { if (!$('#modal').hidden) { if ($('#mx').hidden && mode === 'game') { const c = $('#p1') || $('#q2'); c ? c.click() : shut(); } else shut(); arm(); } else if (mode === 'game' && G && !G.over) { quitMenu(); arm(); } else if (mode === 'end' || mode === 'lands') { mode === 'end' ? leave('chars') : go('chars'); arm(); } else if (mode === 'levels') { go('lands'); arm(); } else if (mode === 'load' || mode === 'game') arm(); else history.back(); }); }
   $('#hint').hidden = !hint; $('#splash').style.opacity = 0; $('#splash').style.pointerEvents = 'none'; setTimeout(() => $('#splash').hidden = true, 500);
 })();
 // para testes

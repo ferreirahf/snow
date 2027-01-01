@@ -109,3 +109,5 @@ h2{font-size:27px;font-weight:900;line-height:1.1;text-align:center;letter-spaci
 .big:not(.land-m) #cards{max-height:960px}.big .two{max-width:420px}.two .btn{white-space:nowrap;padding-left:8px;padding-right:8px;font-size:18px}
 .low #chips{max-width:292px;gap:7px}.low #chips button{border-radius:14px}.big #chips{max-width:430px;gap:12px}
 .logo{white-space:nowrap;font-size:76px}.low .logo{font-size:58px}.app h2{line-height:1.05}
+#hint button{display:inline-block;margin:2px 12px -4px;padding:0 6px}.low #hint{width:auto;max-width:42%;padding:8px 14px 6px;font-size:14px}.low #hint button{min-height:36px}
+.big.land-m #hint{left:calc(var(--sl) + 24px);right:auto;top:auto;bottom:calc(var(--sb) + 20px);font-size:17px}.big:not(.land-m) #hint{top:calc(var(--st) + 84px)}

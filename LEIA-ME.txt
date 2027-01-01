@@ -1,4 +1,4 @@
-SNOW BATTLE 1.3.0 - Autor: Helder Ferreira
+SNOW BATTLE 1.3.1 - Autor: Helder Ferreira
 
 PUBLICAR NO GITHUB PAGES
 1. Em github.com cria um repositório público chamado snow.
@@ -11,7 +11,11 @@ INSTALAR NO IPHONE
 2. Partilhar > Adicionar ao ecrã principal, com a opção de abrir como app web ligada.
 3. Abre o Snow battle pelo ícone uma vez com Internet e espera que o jogo arranque. Depois funciona sem ligação.
 
+INSTALAR NO ANDROID
+1. Abre o mesmo endereço no Chrome.
+2. Toca em Instalar, ou no menu do Chrome e em Adicionar ao ecrã principal.
+
 PUBLICAR UMA NOVA VERSÃO
-Substitui os ficheiros alterados e sobe o número em version.json (por exemplo, 1.3.1).
+Substitui os ficheiros alterados e sobe o número em version.json (por exemplo, 1.3.2).
 No arranque seguinte com Internet, o jogo atualiza-se sozinho.
 As pontuações e os níveis desbloqueados mantêm-se.

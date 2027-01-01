@@ -1,5 +1,5 @@
 // Snow battle: guarda todos os ficheiros para jogar sem ligação
-const CACHE = 'snow-app', BUILD = '1.3.0';
+const CACHE = 'snow-app', BUILD = '1.3.1';
 async function pull() {
   const t = Date.now(), get = async u => { const r = await fetch(u + '?t=' + t, { cache: 'no-store' }); if (!r.ok) throw Error(u); return r; };
   const vr = await get('version.json'), v = await vr.clone().json(), all = await Promise.all(v.files.map(async f => [f, await get(f)]));
