@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Snow</title>
+<meta name="claude:search" content="Jogo 3D de inverno em português. Escolhe-se uma personagem e uma paisagem com neve (floresta, montanha ou cidade) e dispara-se um canhão de neve contra as bolas que as outras personagens atiram. Snowball shooting arcade game.">
+<meta name="author" content="Helder Ferreira">
+<meta name="description" content="Snow: defende-te das bolas de neve com o teu canhão!">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d4f94">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snow">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="splats"></div><div id="pops"></div>
+
+<section id="splash" class="scr">
+  <img src="icon-512.png" alt="" width="150" height="150">
+  <h1 class="logo">Snow</h1>
+  <p class="ver">Versão <span data-ver>…</span></p>
+  <div class="bar"><i id="bar"></i></div>
+  <p id="stat" role="status">A procurar atualizações…</p>
+</section>
+
+<header id="top" hidden>
+  <button class="ic" id="back" aria-label="Voltar"></button>
+  <button class="ic" id="pause" aria-label="Pausa"></button>
+  <div id="hud" hidden>
+    <div id="hearts" role="img" aria-label="Vidas"></div>
+    <div class="row"><b id="score">0</b><span id="clock">45</span></div>
+    <span id="diff"></span>
+  </div>
+  <span class="sp"></span>
+  <button class="ic" id="snd" aria-label="Som"></button>
+  <button class="ic" id="inf" aria-label="Informações"></button>
+</header>
+
+<section id="chars" class="scr" hidden>
+  <h2>Escolhe a tua personagem</h2>
+  <div class="dock">
+    <div class="who"><button class="ar" id="prev" aria-label="Anterior"></button><h3 id="cname"></h3><button class="ar" id="nxt" aria-label="Seguinte"></button></div>
+    <div id="chips"></div>
+    <button class="btn red" id="go1">Continuar</button>
+    <button class="lnk" id="hist">Histórico de pontuações</button>
+  </div>
+</section>
+
+<section id="lands" class="scr" hidden><h2>Escolhe a paisagem</h2><div id="cards"></div></section>
+
+<section id="levels" class="scr" hidden><h2 id="lname"></h2><p class="sub">Vence um nível para desbloquear o seguinte</p><div id="lv"></div></section>
+
+<section id="end" class="scr" hidden><div class="dock"><h2 id="etit"></h2><p id="emsg"></p><div class="res"><div><b id="epts"></b><span>pontos</span></div><div><b id="ehit"></b><span>bolas acertadas</span></div><div><b id="ebest"></b><span>recorde</span></div></div><button class="btn red" id="enext"></button><div class="two"><button class="btn" id="eagain">Repetir</button><button class="btn" id="elev">Níveis</button></div></div></section>
+
+<div id="modal" hidden><div class="paper" role="dialog" aria-modal="true"><button class="ic x" id="mx" aria-label="Fechar"></button><div id="mb"></div></div></div>
+<div id="load" hidden><span></span>A preparar a neve…</div>
+<div id="hint" hidden></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
