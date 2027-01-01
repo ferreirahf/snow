@@ -237,7 +237,7 @@ export class Actor {
     let y = 0, lx = 0, rx = 0, lz = -.2, rz = .2, hx = this.hx, hy = this.hy, hz = 0, al = 0, ar = 0, by = 0, br = 0, s;
     if (p === 'idle') { s = Math.sin(t * 2.2); y = s * .012; lz -= s * .04; rz += s * .04; hz = Math.sin(t * .9) * .05; }
     if (p === 'walk') { s = Math.sin(t * 7); al = s * .65; ar = -s * .65; lx = -s * .6; rx = s * .6; y = Math.abs(Math.cos(t * 7)) * .05; br = s * .04; }
-    if (p === 'cannon') { s = Math.sin(t * 2.4); y = s * .012; rx = -1.15; rz = -.25; lx = -.95; lz = .35; }
+    if (p === 'cannon') { s = Math.sin(t * 2.4); y = s * .012; if (this.go > .05) { const q = Math.sin(t * 9) * Math.min(1, this.go); al = q * .7; ar = -q * .7; y = Math.abs(Math.cos(t * 9)) * .06; by = .08; } rx = -1.15; rz = -.25; lx = -.95; lz = .35; }
     if (p === 'wave') { rz = 2.6 + Math.sin(t * 8) * .3; hz = -.08; }
     if (p === 'cheer') { const j = Math.abs(Math.sin(t * 5)); y = j * .34; lz = -2.55 + Math.sin(t * 10) * .25; rz = 2.55 + Math.sin(t * 10) * .25; al = -j * .3; ar = j * .3; hz = Math.sin(t * 5) * .1; hx = -.1; if (this.id === 'mafalda' && t % 4 > 2.2) { lz = -.3; lx = -1.5; rz = 1.4; rx = -.4; ar = -1.35; al = .1; y = .05; br = .15; } }
     if (p === 'sad') { s = Math.sin(t * 1.6); hx = .34 + s * .03; hz = Math.sin(t * 2.2) * .1; lz = -.06; rz = .06; lx = rx = .05; y = -.025; by = .12; const q = (t * .7) % 1; this.tear.position.set(.19, -.06 - q * .25, this.P.hz ? this.P.hz * .88 : .4); this.tear.scale.setScalar(q < .1 ? q * 10 : 1 - Math.max(0, q - .8) * 5); }
@@ -268,27 +268,36 @@ function arielGeo() {
 export class Ariel {
   constructor() { const G = arielGeo(); this.root = new T.Group(); this.b = new T.Group(); this.root.add(this.b); this.b.add(mk(G.b)); this.head = new T.Group(); this.head.position.set(0, .68, .2); this.head.add(mk(G.h), mk(G.e, matShiny, false)); this.b.add(this.head); this.tail = mk(G.t); this.tail.position.set(0, .5, -.36); this.b.add(this.tail); this.legs = G.L.map((g, i) => { const m = mk(g); m.position.set(i % 2 ? .1 : -.1, .32, i < 2 ? .14 : -.27); this.b.add(m); return m; }); this.t = 0; this.pose = 'idle'; this.hop = 0; this.root.scale.setScalar(.95); }
   set(p) { this.pose = p; this.t = 0; }
+  // passeia sozinha: pick() devolve um novo destino [x, z] no espaço do pai
+  roam(dt, pick, max = 1.5) {
+    this.rest = (this.rest ?? 1) - dt; const P = this.root.position; if (!this.to && this.rest < 0) this.to = pick(); let v = 0;
+    if (this.to) { const dx = this.to[0] - P.x, dz = this.to[1] - P.z, d = Math.hypot(dx, dz); v = Math.min(5.5, max + Math.max(0, d - 2.5) * 1.6); if (d < .12) { this.to = null; this.rest = .5 + Math.random() * 1.6; v = 0; } else { const m = Math.min(d, v * dt); P.x += dx / d * m; P.z += dz / d * m; const a = Math.atan2(dx, dz) - this.root.rotation.y; this.root.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 8); } }
+    this.v = lerp(this.v || 0, v, Math.min(1, dt * 9));
+  }
   update(dt) {
-    const t = this.t += dt, k = Math.min(1, dt * 10), p = this.pose; let y = 0, hx = 0, hz = Math.sin(t * .8) * .12, tw = Math.sin(t * 9) * .5, tx = -.5, bx = 0;
-    if (this.hop > 0) { this.hop -= dt * 2.5; y = Math.sin(Math.max(0, this.hop) * PI) * .22; tw = Math.sin(t * 22) * .8; }
-    if (p === 'cheer') { const j = Math.abs(Math.sin(t * 6)); y = j * .4; tw = Math.sin(t * 24) * .9; hx = -.25; this.legs.forEach((l, i) => l.rotation.x = (i < 2 ? -1 : 1) * j * .7); } else this.legs.forEach((l, i) => l.rotation.x = lerp(l.rotation.x, p === 'sad' ? (i < 2 ? -1.35 : 1.35) : 0, k));
-    if (p === 'sad') { y = -.2; hx = .28; hz = .1; tw = Math.sin(t * 1.5) * .1; tx = -1.9; }
-    this.b.position.y = p === 'sad' ? lerp(this.b.position.y, y, k) : y; this.b.rotation.x = bx; this.head.rotation.x = lerp(this.head.rotation.x, hx, k); this.head.rotation.z = hz; this.tail.rotation.set(tx, 0, tw);
+    const t = this.t += dt, k = Math.min(1, dt * 10), p = this.pose, v = p === 'idle' ? this.v || 0 : 0; let y = 0, hx = 0, hz = Math.sin(t * .8) * .12, tw = Math.sin(t * 13) * .75, tx = -.35, yaw = Math.sin(t * 13) * .05;
+    this.ph = (this.ph || 0) + dt * (4 + v * 4.2);
+    if (v > .1) { const g = Math.min(1, v / 1.1); this.legs.forEach((l, i) => l.rotation.x = Math.sin(this.ph * 1.5 + (i === 0 || i === 3 ? 0 : PI)) * .62 * g); y = Math.abs(Math.sin(this.ph * 1.5)) * .045 * g; hx = Math.sin(this.ph * 1.5) * .06 - .05; hz *= .4; tw = Math.sin(t * 17) * .9; }
+    else if (p !== 'cheer') this.legs.forEach((l, i) => l.rotation.x = lerp(l.rotation.x, p === 'sad' ? (i < 2 ? -1.35 : 1.35) : 0, k));
+    if (this.hop > 0) { this.hop -= dt * 2.5; y += Math.sin(Math.max(0, this.hop) * PI) * .25; tw = Math.sin(t * 24) * 1; }
+    if (p === 'cheer') { const j = Math.abs(Math.sin(t * 6)); y = j * .4; tw = Math.sin(t * 24); hx = -.25; this.legs.forEach((l, i) => l.rotation.x = (i < 2 ? -1 : 1) * j * .7); }
+    if (p === 'sad') { y = -.2; hx = .28; hz = .1; tw = Math.sin(t * 1.5) * .1; tx = -1.9; yaw = 0; }
+    this.b.position.y = p === 'sad' ? lerp(this.b.position.y, y, k) : y; this.b.rotation.y = yaw; this.head.rotation.x = lerp(this.head.rotation.x, hx, k); this.head.rotation.z = hz; this.tail.rotation.set(tx, 0, tw);
   }
 }
 
 // ---------- canhão ----------
 export function makeCannon(c) {
   const [A, B] = c.cannon, root = new T.Group(), b = new Bag(), g = new Bag(), kid = c.id === 'daniel';
-  for (const s of [-1, 1]) { b.add(torus(.24, .045, 28), B, { p: [s * .24, .28, .08], r: [0, PI / 2, 0] }); b.add(cyl(.07, .07, .09, 14), B, { p: [s * .24, .28, .08], r: [0, 0, PI / 2] }); for (let i = 0; i < 6; i++) b.add(box(), '#9c6b3f', { p: [s * .24, .28, .08], s: [.04, .46, .045], r: [i * PI / 6, 0, 0] }); b.add(rbox(.07, .3, .6, .03), '#8a5a34', { p: [s * .15, .42, .2], r: [-.35, 0, 0] }); } b.add(cyl(.03, .03, .52, 10), '#5c6672', { p: [0, .28, .08], r: [0, 0, PI / 2] });
+  const wh = new Bag(); for (const s of [-1, 1]) { wh.add(torus(.24, .045, 28), B, { p: [s * .24, 0, 0], r: [0, PI / 2, 0] }); wh.add(cyl(.07, .07, .09, 14), B, { p: [s * .24, 0, 0], r: [0, 0, PI / 2] }); for (let i = 0; i < 6; i++) wh.add(box(), '#9c6b3f', { p: [s * .24, 0, 0], s: [.04, .46, .045], r: [i * PI / 6, 0, 0] }); b.add(rbox(.07, .3, .6, .03), '#8a5a34', { p: [s * .15, .42, .2], r: [-.35, 0, 0] }); } b.add(cyl(.03, .03, .52, 10), '#5c6672', { p: [0, .28, .08], r: [0, 0, PI / 2] });
   const P = kid ? [[.001, -.42], [.14, -.42], [.2, -.3], [.235, 0], [.22, .3], [.185, .5], [.15, .5], [.14, .2]] : [[.001, -.42], [.1, -.41], [.2, -.33], [.235, -.15], [.2, .1], [.165, .42], [.215, .45], [.225, .52], [.2, .56], [.15, .56], [.14, .2]];
   g.add(new T.LatheGeometry(P.map(p => new T.Vector2(...p)), 30), (x, y) => mix(y > .4 && kid ? B : A, '#000000', y > .5 ? .05 : 0), { r: [-PI / 2, 0, 0] });
   g.add(cyl(.145, .145, .02, 20), '#22303f', { p: [0, 0, -.3], r: [PI / 2, 0, 0] }); for (const z of [.18, -.12]) g.add(torus(z > 0 ? .228 : .2, .022, 28), B, { p: [0, 0, z] }); g.add(sph(14), B, { p: [0, 0, .47], s: .075 });
   if (kid) { for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; g.add(box(), B, { p: [Math.cos(a) * .26, Math.sin(a) * .26, .33], s: [.16, .035, .26], r: [0, 0, a] }); } for (const s of [-1, 1]) { g.add(cyl(.075, .075, .02, 18), '#5b6b82', { p: [s * .225, .02, 0], r: [0, 0, PI / 2] }); g.add(cyl(.055, .055, .03, 18), '#8fd0f5', { p: [s * .228, .02, 0], r: [0, 0, PI / 2] }); } }
   g.add(cyl(.2, .1, .2, 18), B, { p: [0, .3, .08] }); g.add(sph(18), '#f7fbff', { p: [0, .4, .08], s: [.185, .1, .185] }); for (let i = 0; i < 7; i++) g.add(sph(10), i % 2 ? '#ffffff' : '#dcebf8', { p: [Math.cos(i * 2.4) * .1, .46 + (i % 3) * .03, .08 + Math.sin(i * 2.4) * .1], s: .065 });
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.add(box(), '#ffffff', { p: [s * .222, -.02, kid ? -.22 : -.02], s: [.012, .2, .022], r: [i * PI / 3, 0, 0] });
-  root.add(b.mesh()); const piv = new T.Group(); piv.position.set(0, .56, .06); const br = g.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .15 })); piv.add(br); root.add(piv);
-  return { root, piv, br, rec: 0, muzzle: new T.Vector3(0, 0, -.6) };
+  root.add(b.mesh()); const wheels = wh.mesh(); wheels.position.set(0, .28, .08); root.add(wheels); const piv = new T.Group(); piv.position.set(0, .56, .06); const br = g.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .15 })); piv.add(br); root.add(piv);
+  return { root, piv, br, wheels, rec: 0, muzzle: new T.Vector3(0, 0, -.6) };
 }
 export function makeGift() {
   const b = new Bag(); b.add(rbox(.62, .5, .62, .05), '#d2264a'); b.add(rbox(.68, .14, .68, .04), '#e6385c', { p: [0, .25, 0] }); b.add(box(), '#ffd34d', { p: [0, .04, 0], s: [.13, .58, .7] }); b.add(box(), '#ffd34d', { p: [0, .04, 0], s: [.7, .58, .13] });
