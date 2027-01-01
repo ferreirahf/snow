@@ -303,3 +303,14 @@ export function makeGift() {
   const b = new Bag(); b.add(rbox(.62, .5, .62, .05), '#d2264a'); b.add(rbox(.68, .14, .68, .04), '#e6385c', { p: [0, .25, 0] }); b.add(box(), '#ffd34d', { p: [0, .04, 0], s: [.13, .58, .7] }); b.add(box(), '#ffd34d', { p: [0, .04, 0], s: [.7, .58, .13] });
   for (const s of [-1, 1]) { b.add(torus(.13, .045, 16), '#ffe07a', { p: [s * .13, .42, 0], r: [0, .4 * s, s * .5] }); } b.add(sph(12), '#ffd34d', { p: [0, .36, 0], s: .08 }); return b.mesh(mat);
 }
+// Gorro de Pai Natal para o yeti dos presentes
+export function santaHat() {
+  const b = new Bag(), c = new T.CatmullRomCurve3([[0, 0, 0], [0, .24, -.02], [.05, .46, -.05], [.2, .6, -.05], [.39, .56, .0], [.5, .38, .05]].map(p => new T.Vector3(...p))), n = 30, m = 26, pos = [], idx = [], r = rng(8);
+  for (let i = 0; i <= n; i++) { const k = i / n, p = c.getPoint(k), t = c.getTangent(k), R = lerp(.43, .07, k ** .8) * (1 + Math.sin(k * 26) * .025), u = new T.Vector3(0, 0, 1).cross(t).normalize(), v = t.clone().cross(u); for (let j = 0; j < m; j++) { const a = j / m * PI * 2; pos.push(p.x + (u.x * Math.cos(a) + v.x * Math.sin(a)) * R, p.y + (u.y * Math.cos(a) + v.y * Math.sin(a)) * R, p.z + (u.z * Math.cos(a) + v.z * Math.sin(a)) * R); } }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, d = i * m + (j + 1) % m; idx.push(a, a + m, d, d, a + m, d + m); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const q = g.attributes.normal; if (q.getX(0) * pos[0] + q.getZ(0) * pos[2] < 0) { g.setIndex(idx.map((_, i) => idx[i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i])); g.computeVertexNormals(); }
+  b.add(g, (x, y) => mix('#d41f36', '#a3142a', noise(x * 9, y * 9) * .6));
+  b.add(torus(.43, .09, 32), '#ffffff', { r: [PI / 2, 0, 0] }); for (let i = 0; i < 64; i++) { const a = i / 32 * PI * 2; b.add(ico(1), i % 3 ? '#ffffff' : '#eaf0f6', { p: [Math.cos(a) * (.44 + r() * .05), (i < 32 ? .035 : -.04) + r() * .02, Math.sin(a) * (.44 + r() * .05)], s: .07 + r() * .025 }); }
+  for (let i = 0; i < 26; i++) { const y = 1 - 2 * (i + .5) / 26, a = i * 2.4, k = Math.sqrt(1 - y * y) * .085; b.add(ico(1), i % 3 ? '#ffffff' : '#eaf0f6', { p: [.51 + Math.cos(a) * k, .31 + y * .085, .05 + Math.sin(a) * k], s: .06 }); }
+  const h = b.mesh(); h.position.set(0, .44, -.02); h.rotation.set(-.1, 0, -.06); return h;
+}

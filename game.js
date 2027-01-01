@@ -1,6 +1,6 @@
 // Snow, de Helder Ferreira
 import * as T from './three.js';
-import { FAMILY, Actor, Ariel, makeCannon, makeGift } from './chars.js';
+import { FAMILY, Actor, Ariel, makeCannon, makeGift, santaHat } from './chars.js';
 import { LANDS, makeWorld, makeStage } from './worlds.js';
 import { clamp, lerp, smooth, rng, mat, sph, ico, fbm, noise, mix } from './kit.js';
 import * as snd from './audio.js';
@@ -126,7 +126,7 @@ function launch(a, gift) {
   G.balls.push({ o, s, e, sx, k: 0, T: T0, h: (gift ? 2.6 : 1.1) + Math.random() * 1.3, bx: (Math.random() - .5) * 1.6, gift, tr: 0 });
 }
 function yetiStep(dt) {
-  if (!G.y_) { G.yt -= dt * (G.hp < HP ? 1.25 : .75); if (G.yt > 0 || G.over || G.t < 5) return; const c = freeCover(9); if (!c) return; yeti ||= new Actor('yeti'); yeti.set('idle'); yeti.face('base'); world.scene.add(yeti.root); G.y_ = { a: yeti, c, sd: sideOf(c), e: 0, s: 0, t: 0 }; snd.play('yeti'); }
+  if (!G.y_) { G.yt -= dt * (G.hp < HP ? 1.25 : .75); if (G.yt > 0 || G.over || G.t < 5) return; const c = freeCover(9); if (!c) return; if (!yeti) { yeti = new Actor('yeti'); yeti.hg.add(santaHat()); } yeti.set('idle'); yeti.face('base'); world.scene.add(yeti.root); G.y_ = { a: yeti, c, sd: sideOf(c), e: 0, s: 0, t: 0 }; snd.play('yeti'); }
   const y = G.y_, a = y.a; y.fa = seen(y.c.x, y.c.z, 1.1) ? 0 : (y.fa || 0) + dt; if (y.fa > 3 && y.s < 4) y.s = 4; y.t += dt; if (y.s === 0) { y.e = Math.min(1, y.e + dt * 1.6); if (y.e === 1) { y.s = 1; y.t = 0; a.set('wave'); } } else if (y.s === 1) { if (y.t > .9) { a.set('idle'); a.throwIt(); y.s = 2; y.t = 0; } } else if (y.s === 2) { if (y.t > .34 && !y.g) { y.g = 1; launch(a, true); } if (y.t > 1) { y.s = 3; y.t = 0; a.set('wave'); } } else if (y.s === 3) { if (y.t > 2.4 || G.over) y.s = 4; } else { y.e -= dt * 1.6; if (y.e <= 0) { world.scene.remove(a.root); G.y_ = null; G.yt = 9 + Math.random() * 7; return; } }
   const p = spot(y.c, y.sd, y.e * 1.15); a.root.position.set(p.x, world.gy(p.x, p.z) - (1 - smooth(0, 1, y.e)) * 2.9, p.z); a.root.rotation.y = Math.atan2(G.x - p.x, G.z - p.z); a.update(dt);
 }
@@ -234,7 +234,7 @@ function levels() {
 const modal = h => { $('#mb').innerHTML = h; $('#modal').hidden = false; $('.paper').scrollTop = 0; paused = true; $('#mx').hidden = false; }, shut = () => { $('#modal').hidden = true; paused = false; clock.getDelta(); };
 function info() {
   modal(`<div class="app"><img src="icon-192.png" alt=""><div><h2>Snow</h2><p>Versão ${ver}</p><p>Autor: Helder Ferreira</p></div></div>
-<h3>Como jogar</h3><ul><li>Escolhe a personagem, o cenário, a dificuldade e o nível.</li><li><b>Caminhar:</b> arrasta o comando redondo no canto inferior esquerdo.</li><li><b>Olhar à volta:</b> arrasta o dedo no cenário.</li><li><b>Disparar:</b> toca numa bola de neve para a acertares com o teu canhão antes que chegue a ti.</li><li>Uma seta vermelha avisa quando vem uma bola de fora do ecrã. Também te podes desviar.</li><li>Cada bola acertada vale <b>10 pontos</b>.</li><li>Começas com <b>5 vidas</b>. Cada bola que te atinge tira <b>⅓ de vida</b>.</li><li>Às vezes aparece um <b>yeti</b> que te atira um presente. Acerta-lhe para recuperares ⅓ de vida.</li><li>Aguenta até o tempo acabar para venceres e desbloqueares o nível seguinte dessa dificuldade.</li><li>Podes jogar em qualquer dificuldade desde o início.</li></ul>
+<h3>Como jogar</h3><ul><li>Escolhe a personagem, o cenário, a dificuldade e o nível.</li><li><b>Caminhar:</b> arrasta o comando redondo no canto inferior esquerdo.</li><li><b>Olhar à volta:</b> arrasta o dedo no cenário.</li><li><b>Disparar:</b> toca numa bola de neve para a acertares com o teu canhão antes que chegue a ti.</li><li>Uma seta vermelha avisa quando vem uma bola de fora do ecrã. Também te podes desviar.</li><li>Cada bola acertada vale <b>10 pontos</b>.</li><li>Começas com <b>5 vidas</b>. Cada bola que te atinge tira <b>⅓ de vida</b>.</li><li>Às vezes aparece um <b>yeti com gorro de Pai Natal</b> que te atira um presente. Acerta-lhe para recuperares ⅓ de vida.</li><li>Aguenta até o tempo acabar para venceres e desbloqueares o nível seguinte dessa dificuldade.</li><li>Podes jogar em qualquer dificuldade desde o início.</li></ul>
 <h3>Dificuldade</h3><ul><li><b>Iniciado:</b> ritmo normal.</li><li><b>Avançado:</b> mais 50% de bolas e de velocidade.</li><li><b>Especialista:</b> o dobro das bolas e da velocidade.</li></ul>
 <button class="btn" id="ms"></button><button class="btn red" id="mu">Forçar atualização</button><p class="msg" id="mm" role="status"></p>`);
   const l = () => $('#ms').textContent = db.on ? 'Desligar som e música' : 'Ligar som e música'; l(); $('#ms').onclick = () => { sound(); l(); };
@@ -256,7 +256,7 @@ document.addEventListener('visibilitychange', () => { snd.sleep(document.hidden)
 for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, q => q.preventDefault());
 
 // ---------- instalar e atualizar ----------
-let ver = '1.1.1', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
+let ver = '1.1.2', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
 async function net(u, ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store', signal: c.signal }); if (!r.ok) throw Error(u); return r; } finally { clearTimeout(t); } }
 async function install() { // descarrega tudo primeiro e só depois substitui
   const vr = await net('version.json', 8000), v = await vr.clone().json(), all = await Promise.all(v.files.map(async f => [f, await net(f, 60000)])); if (!swOK) return v.version;
