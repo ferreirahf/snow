@@ -1,4 +1,4 @@
-SNOW BATTLE 1.3.1 - Autor: Helder Ferreira
+SNOW BATTLE 1.3.2 - Autor: Helder Ferreira
 
 PUBLICAR NO GITHUB PAGES
 1. Em github.com cria um repositório público chamado snow.
@@ -16,6 +16,6 @@ INSTALAR NO ANDROID
 2. Toca em Instalar, ou no menu do Chrome e em Adicionar ao ecrã principal.
 
 PUBLICAR UMA NOVA VERSÃO
-Substitui os ficheiros alterados e sobe o número em version.json (por exemplo, 1.3.2).
+Substitui os ficheiros alterados e sobe o número em version.json (por exemplo, 1.3.3).
 No arranque seguinte com Internet, o jogo atualiza-se sozinho.
 As pontuações e os níveis desbloqueados mantêm-se.

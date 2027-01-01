@@ -69,6 +69,15 @@
   <button class="btn red" id="enter" hidden>Entrar</button></div>
 </section>
 </div>
+<script>
+// se algo impedir o arranque, diz o que foi em vez de ficar parado
+(function () {
+  function erro(t) { var s = document.getElementById('splash'), p = document.getElementById('stat'); if (!s || s.hidden || !p || window.__pronto) return; p.textContent = t; p.style.maxWidth = '330px'; p.style.textAlign = 'center'; if (document.getElementById('again')) return; var b = document.createElement('button'); b.id = 'again'; b.className = 'btn red'; b.style.cssText = 'width:230px;margin-top:16px'; b.textContent = 'Tentar outra vez'; b.onclick = function () { location.reload(); }; p.parentNode.appendChild(b); }
+  function ver(m) { m = String(m || ''); erro(/webgl|context/i.test(m) ? 'Este navegador não conseguiu iniciar os gráficos 3D. Fecha outras páginas ou atualiza o navegador.' : 'Ocorreu um erro ao abrir o jogo. ' + m.slice(0, 90)); }
+  addEventListener('error', function (e) { ver(e.message || 'Falhou um ficheiro do jogo.'); }, true); addEventListener('unhandledrejection', function (e) { ver(e.reason && e.reason.message); });
+  setTimeout(function () { erro('Está a demorar mais do que o normal. Verifica a ligação.'); }, 30000);
+})();
+</script>
 <script type="module" src="game.js"></script>
 </body>
 </html>

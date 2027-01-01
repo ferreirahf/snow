@@ -257,25 +257,26 @@ for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventLi
 
 // ---------- instalar e atualizar ----------
 let ask = null, onAsk = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; onAsk?.(); });
-let ver = '1.3.1', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
+let ver = '1.3.2', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
 async function net(u, ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store', signal: c.signal }); if (!r.ok) throw Error(u); return r; } finally { clearTimeout(t); } }
+const clean = async r => new Response(await r.blob(), { status: 200, headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } });
 async function install() { // descarrega tudo primeiro e só depois substitui
-  const vr = await net('version.json', 8000), v = await vr.clone().json(), all = await Promise.all(v.files.map(async f => [f, await net(f, 60000)])); if (!swOK) return v.version;
-  const c = await caches.open('snow-app'); for (const [f, r] of all) await c.put(f, r); await c.put('./', (await c.match('index.html')).clone()); await c.put('version.json', vr); navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => { }); return v.version;
+  const txt = await (await net('version.json', 8000)).text(), v = JSON.parse(txt), all = await Promise.all(v.files.map(async f => [f, await clean(await net(f, 60000))])); if (!swOK) return v.version;
+  const c = await caches.open('snow-app-2'); for (const [f, r] of all) await c.put(f, r); await c.put('version.json', new Response(txt, { headers: { 'Content-Type': 'application/json' } })); try { await (await navigator.serviceWorker.getRegistration())?.update(); } catch { } return v.version;
 }
+const register = () => { if (swOK) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { }); };
 async function update(say) {
   try { ver = (await (await fetch('version.json')).json()).version; } catch { } document.querySelectorAll('[data-ver]').forEach(e => e.textContent = ver);
-  if (swOK) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { });
   try { const v = (await (await net('version.json', 4000)).json()).version; if (v !== ver) { let done; try { done = sessionStorage.getItem('snow-upd') === v; sessionStorage.setItem('snow-upd', v); } catch { } if (!done) { say(`A instalar a versão ${v}…`); await install(); location.reload(); return new Promise(() => { }); } } return 'Tens a versão mais recente'; } catch { return 'Sem ligação: podes jogar na mesma'; }
 }
 (async () => {
   const bar = p => $('#bar').style.width = p + '%', say = t => $('#stat').textContent = t, t0 = Date.now(); bar(15);
   const up = update(say); await wait(60); resize(); stage = makeStage(); bar(30); await wait(20); for (const f of FAMILY) { actor(f.id); bar(30 + FAMILY.indexOf(f) * 4.5); await wait(10); } ariel = new Ariel(); portraits(); bar(76); for (let i = 1; i < 4; i++) { splats.push(makeSplat(i * 5)); await wait(5); } bar(88);
   FAMILY.forEach((f, i) => { const b = document.createElement('button'); b.append(face(f.id)); b.setAttribute('aria-label', f.name); b.onclick = () => { snd.play('click'); showChar(i); }; $('#chips').append(b); });
-  const msg = await up; bar(100); say(msg); go('chars'); R.setAnimationLoop(loop); await wait(Math.max(500, 2000 - (Date.now() - t0)));
+  const msg = await up; window.__pronto = true; $('#again')?.remove(); bar(100); say(msg); go('chars'); R.setAnimationLoop(loop); await wait(Math.max(500, 2000 - (Date.now() - t0)));
   // o iOS só deixa tocar música depois de um toque: se for preciso, pede-o aqui para a música começar logo à entrada
   if (db.on) { snd.unlock(); await wait(250); if (snd.state() !== 'running') { $('#barw').hidden = true; $('#enter').hidden = false; await new Promise(r => { $('#splash').onclick = r; }); snd.unlock(); } }
-  snd.begin();
+  snd.begin(); setTimeout(register, 1500); // só depois de o menu estar pronto
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), alone = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches, emb = window.top !== window;
   if (ios && !alone && !emb) { hint = true; $('#hint').innerHTML = 'Para instalares: toca em <b>Partilhar</b> e depois em <b>Adicionar ao ecrã principal</b>.<button>Agora não</button>'; $('#hint button').onclick = () => { hint = false; $('#hint').hidden = true; }; }
   // Android: botão de instalar, e botão "voltar" do telemóvel a navegar dentro do jogo
