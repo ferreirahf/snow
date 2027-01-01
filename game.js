@@ -1,4 +1,4 @@
-// Snow, de Helder Ferreira
+// Snow battle, de Helder Ferreira
 import * as T from './three.js';
 import { FAMILY, Actor, Ariel, makeCannon, makeGift, santaHat } from './chars.js';
 import { LANDS, makeWorld, makeStage } from './worlds.js';
@@ -233,7 +233,7 @@ function levels() {
 }
 const modal = h => { $('#mb').innerHTML = h; $('#modal').hidden = false; $('.paper').scrollTop = 0; paused = true; $('#mx').hidden = false; }, shut = () => { $('#modal').hidden = true; paused = false; clock.getDelta(); };
 function info() {
-  modal(`<div class="app"><img src="icon-192.png" alt=""><div><h2>Snow</h2><p>Versão ${ver}</p><p>Autor: Helder Ferreira</p></div></div>
+  modal(`<div class="app"><img src="icon-192.png" alt=""><div><h2>Snow battle</h2><p>Versão ${ver}</p><p>Autor: Helder Ferreira</p></div></div>
 <h3>Como jogar</h3><ul><li>Escolhe a personagem, o cenário, a dificuldade e o nível.</li><li><b>Caminhar:</b> arrasta o comando redondo no canto inferior esquerdo.</li><li><b>Olhar à volta:</b> arrasta o dedo no cenário.</li><li><b>Disparar:</b> toca numa bola de neve para a acertares com o teu canhão antes que chegue a ti.</li><li>Uma seta vermelha avisa quando vem uma bola de fora do ecrã. Também te podes desviar.</li><li>Cada bola acertada vale <b>10 pontos</b>.</li><li>Começas com <b>5 vidas</b>. Cada bola que te atinge tira <b>⅓ de vida</b>.</li><li>Às vezes aparece um <b>yeti com gorro de Pai Natal</b> que te atira um presente. Acerta-lhe para recuperares ⅓ de vida.</li><li>Aguenta até o tempo acabar para venceres e desbloqueares o nível seguinte dessa dificuldade.</li><li>Podes jogar em qualquer dificuldade desde o início.</li></ul>
 <h3>Dificuldade</h3><ul><li><b>Iniciado:</b> ritmo normal.</li><li><b>Avançado:</b> mais 50% de bolas e de velocidade.</li><li><b>Especialista:</b> o dobro das bolas e da velocidade.</li></ul>
 <button class="btn" id="ms"></button><button class="btn red" id="mu">Forçar atualização</button><p class="msg" id="mm" role="status"></p>`);
@@ -256,7 +256,7 @@ document.addEventListener('visibilitychange', () => { snd.sleep(document.hidden)
 for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, q => q.preventDefault());
 
 // ---------- instalar e atualizar ----------
-let ver = '1.2.0', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
+let ver = '1.3.0', hint = false; const swOK = 'serviceWorker' in navigator && 'caches' in window;
 async function net(u, ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store', signal: c.signal }); if (!r.ok) throw Error(u); return r; } finally { clearTimeout(t); } }
 async function install() { // descarrega tudo primeiro e só depois substitui
   const vr = await net('version.json', 8000), v = await vr.clone().json(), all = await Promise.all(v.files.map(async f => [f, await net(f, 60000)])); if (!swOK) return v.version;
